@@ -81,6 +81,12 @@ body.r7-on .hud{display:none}
 #r7-travel{position:absolute;bottom:7%;left:5%;max-width:min(560px,90%);padding:12px 20px;background:linear-gradient(90deg,#10201fe6 65%,#10201f11);border-left:2px solid #c49971;pointer-events:auto}
 #r7-to{font-size:21px;margin:.12em 0 .3em}#r7-guide{min-height:1.4em;margin:.2em 0;color:#e6d4ae;font:13px/1.5 system-ui,sans-serif}#r7-route-error{min-height:1.3em;margin:.15em 0;color:#f0a98b;font:12px/1.45 system-ui,sans-serif}.r7-travel-actions{display:flex;flex-wrap:wrap;gap:6px}.r7-travel-actions button{font-size:13px!important}.r7-travel-actions #r7-cancel{background:#172524cc;color:#d9d8cc}
 body.r7-on.r7-manual .hud{display:block;pointer-events:none}body.r7-on.r7-manual .hud>.top,body.r7-on.r7-manual .hud>.map-panel,body.r7-on.r7-manual .hud>.legend,body.r7-on.r7-manual .hud>.hint{display:none}
+/* Manual travel shares the two lower corners with the real touch controls. */
+.r7-manual #r7-travel{left:50%;bottom:3%;transform:translateX(-50%);max-width:min(540px,calc(100% - 242px));width:max-content;box-sizing:border-box;padding:7px 12px;text-align:center;border:0;background:linear-gradient(90deg,transparent,#10201fe6 14%,#10201fe6 86%,transparent);pointer-events:none}
+.r7-manual #r7-travel .r7-travel-actions{justify-content:center}
+.r7-manual #r7-walk,.r7-manual #r7-day,.r7-manual #r7-route-error:empty{display:none}
+.r7-manual #r7-to{margin:0;font-size:16px}
+.r7-manual #r7-travel button{padding-inline:.7em}
 #r7-phone{position:absolute;top:12%;right:8%;height:64%;aspect-ratio:9/16;background:#181d1e;border:5px solid #202426;border-radius:19px;overflow:hidden;z-index:2;pointer-events:none;box-shadow:3px 5px 20px #09101777;color:#eee}
 .r7-phone-bar{display:flex;justify-content:space-between;align-items:center;padding:.5em .7em;background:#1c2425;font:13px/1.4 system-ui}
 #r7-screen{position:relative;height:calc(100% - 30px);background:linear-gradient(#293638,#192324)}
@@ -7109,13 +7115,23 @@ const R7BroadcastYard=(()=>{
     if(stand){box(g,r,dx,.69,dz+.05,.10,.24,.12,palette.iron);box(g,r,dx,.64,dz+.12,.38,.07,.26,palette.edge)}
   }
   function foldingChair(g,r,dx,dz,back){
-    // A back, seat and paired legs: empty chairs retain a real body/space for
-    // the S02 knocks and never collapse into a thin coloured rectangle.
-    box(g,r,dx,.49,dz,.52,.055,.43,palette.chair);
-    box(g,r,dx,.83,dz+back*.21,.52,.48,.055,palette.chair);
-    for(const sx of [-.23,.23])for(const sz of [-.16,.16])box(g,r,dx+sx,.03,dz+sz,.038,.51,.038,palette.iron);
-    // Folding X-braces and a front crossbar make this a chair, not a slab.
-    box(g,r,dx,.27,dz,.48,.035,.035,palette.iron);box(g,r,dx,.31,dz-back*.17,.035,.035,.34,palette.iron);
+    const p=(u,y,v)=>point(r,dx+u,y,dz+v*back);
+    const tube=(a,b,radius,color)=>R7RescueSet.rod(g,p(...a),p(...b),radius,color,7);
+    box(g,r,dx,.443,dz,.47,.044,.392,palette.chair);
+    for(const side of [-.215,.215]){
+      tube([side,.035,-.193],[side,.784,.215],.020,palette.edge);
+      tube([side,.035,.212],[side,.466,-.165],.019,palette.steel);
+      tube([side,.423,.028],[side,.776,.215],.022,palette.iron);
+    }
+    // Short curved-ply back and open gap, at a seated adult's shoulder blades.
+    const wood='#926e51';
+    for(const [u,v,depth] of [[-.223,-.098,.015],[-.098,.098,.027],[.098,.223,.015]]){
+      const front=(a,y)=>p(a,y,.196+depth+(y-.61)*.17);
+      g.quad(front(u,.612),front(v,.612),front(v,.787),front(u,.787),wood);
+      g.quad(front(u,.787),front(v,.787),front(v,.612),front(u,.612),wood);
+    }
+    tube([-.218,.155,.157],[.218,.155,.157],.014,palette.iron);
+
   }
   function lamp(g,r,dx,dz){
     // A small square softbox has pole, foot and barn-door depth. It marks the
@@ -7127,12 +7143,33 @@ const R7BroadcastYard=(()=>{
     box(g,r,dx,1.77,dz,.61,.045,.13,palette.iron);
   }
   function tripod(g,r,dx,dz){
-    box(g,r,dx,.56,dz,.055,.58,.055,palette.iron);box(g,r,dx,.93,dz,.16,.075,.14,palette.ink);
-    // Three individually spread legs, pan handle and forward lens: keep the
-    // camera legible at a glance instead of reading as one upright post.
-    box(g,r,dx-.25,.035,dz-.22,.045,.07,.42,palette.iron);box(g,r,dx+.25,.035,dz-.22,.045,.07,.42,palette.iron);box(g,r,dx,.035,dz+.26,.42,.07,.045,palette.iron);
-    box(g,r,dx,.98,dz,.34,.20,.19,palette.ink);box(g,r,dx,1.04,dz-.16,.20,.12,.22,palette.ink);
-    box(g,r,dx+.26,.97,dz+.04,.34,.035,.045,palette.iron);box(g,r,dx-.22,1.01,dz,.07,.13,.07,palette.edge);
+    const p=(u,y,v)=>point(r,dx+u,y,dz+v);
+    const tube=(a,b,radius,color,n=8)=>R7RescueSet.rod(g,p(...a),p(...b),radius,color,n);
+    for(const [u,v] of [[-.30,-.23],[.31,-.19],[-.025,.337]]){
+      tube([u*.10,.849,v*.10],[u*.64,.39,v*.64],.025,'#7e8885');
+      tube([u*.64,.397,v*.64],[u,.050,v],.017,palette.steel);
+      tube([u,.056,v],[u,.016,v],.024,palette.ink);
+      tube([0,.35,0],[u*.65,.377,v*.65],.009,palette.iron);
+    }
+    g.cyl(...p(0,.854,0),.065,.08,palette.iron,10);
+    tube([0,.86,0],[0,.986,0],.03,palette.steel);
+    box(g,r,dx,.976,dz,.141,.065,.13,palette.iron);
+    box(g,r,dx,1.038,dz,.222,.165,.238,'#3f4b4d');
+    // Clamp, hand strap, viewfinder, zoom barrel and its recessed front glass.
+    box(g,r,dx+.097,1.07,dz,.054,.084,.141,palette.edge);
+    box(g,r,dx-.024,1.191,dz+.058,.084,.049,.106,palette.ink);
+    tube([-.027,1.115,-.092],[-.027,1.115,-.207],.064,palette.iron,12);
+    tube([-.027,1.115,-.190],[-.027,1.115,-.228],.078,palette.ink,12);
+    const center=p(-.027,1.115,-.228);
+    const rim=(a,rad,depth)=>[center[0]+Math.cos(a)*rad,center[1]+Math.sin(a)*rad,center[2]+depth];
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+      g.quad(rim(a,.078,-.003),rim(b,.078,-.003),rim(b,.051,.004),rim(a,.051,.004),palette.iron);
+      g.quad(rim(a,.051,.004),rim(b,.051,.004),rim(0,0,.007),rim(0,0,.007),i<5?'#486069':'#344b53');
+    }
+    tube([.05,1.005,.042],[.162,.908,.245],.013,palette.edge);
+    tube([.159,.910,.239],[.205,.876,.307],.023,palette.ink);
+
   }
   function room(g,r,state){
     if(!g||!valid(r))return false;
@@ -7182,15 +7219,9 @@ const R7BroadcastYard=(()=>{
     b(-.52,.84,.58,.27,.48,.075,palette.ink);front(-.52,.90,.58,.19,.35,r6(0,1,[.16,.08,.84,.92]));
     // The aisle chairs are distinct volumes, so first-knock reads as a vacant
     // place rather than a painted row. Their spread preserves a walkable lane.
-    for(const [cx,cz] of [[-1.64,1.67],[.14,1.67]]){
-      b(cx,.46,cz,.50,.055,.40,palette.chair);b(cx,.77,cz+.17,.50,.46,.055,palette.chair);
-      for(const ox of[-.21,.21])for(const oz of[-.14,.14])b(cx+ox,.02,cz+oz,.035,.48,.035,palette.iron);
-      b(cx,.27,cz,.46,.035,.035,palette.iron);b(cx,.30,cz-.15,.035,.035,.30,palette.iron);
-    }
-    // The tripod has three separate feet and a small camera head. It sits at
-    // the table's camera side instead of in the character entrance.
-    b(.52,.56,.18,.055,.58,.055,palette.iron);b(.52,.93,.18,.16,.075,.14,palette.ink);b(.52,.98,.18,.31,.19,.18,palette.ink);b(.52,1.04,.02,.18,.12,.22,palette.ink);
-    b(.27,.02,-.05,.045,.07,.40,palette.iron);b(.77,.02,-.05,.045,.07,.40,palette.iron);b(.52,.02,.44,.40,.07,.045,palette.iron);b(.78,.97,.22,.32,.035,.045,palette.iron);b(.30,1.01,.18,.07,.13,.07,palette.edge);
+    const rig={anchor:[x,z]};
+    for(const [cx,cz] of [[-1.64,1.67],[.14,1.67]])foldingChair(g,rig,cx,cz,1);
+    tripod(g,rig,.52,.18);
     // One low, cool softbox is enough to make the practical shooting setup
     // legible without inventing a bright theatre light across the lane.
     b(1.08,.05,1.30,.38,.06,.38,palette.iron);b(1.08,.11,1.30,.05,1.15,.05,palette.iron);b(1.08,1.28,1.30,.54,.34,.09,palette.ink);
@@ -10082,11 +10113,11 @@ const R7Evidence = (() => {
     },
     'E07-S04/blank-key': {
       title:'无齿坯', kind:'object', room:'key', dx:0, dz:1.62, y:.962,
-      lines:[], objects:['blankKey'], lens:[-.22,3.18,.12,.30],
+      lines:[], objects:['blankKey'], lens:[.02,2.32,.30,.42],
     },
     'E07-S04/four-weeks': {
       title:'四个周二', kind:'paper', room:'key', dx:0, dz:1.62, y:.962,
-      lines:['四个周二',''], layout:'calendar', paper:'a5', objects:['calendar','blankKey','redString'], lens:[-.22,3.18,.12,.30],
+      lines:['四个周二',''], layout:'calendar', paper:'a5', objects:['calendar','blankKey','redString'], lens:[.02,2.32,.30,.42],
     },
     'E08-S03/decision': {
       title:'未签的合同', kind:'paper', room:'broadcast', dx:.62, dz:.56, y:.94,
@@ -11092,15 +11123,28 @@ const R7Creek=(()=>{
   const bridgeSouth=-9.90,bridgeNorth=-5.30,water=-.89;
   const reaches=[[south,bridgeSouth],[bridgeNorth,north]];
   const face=(g,a,b,c,d,color)=>{g.quad(a,b,c,d,color);g.quad(d,c,b,a,color)};
-  function waterSurface(g,a,b){
-    // Keep the registered bed at one height, but split the reflected surface
-    // into long, quiet bands. From a standing bank this reads as a water line
-    // rather than a featureless black cut.
+  function waterSurface(g,a,b,underBridge=false){
+    // A continuous bed carries the distance read.  The short previous strips
+    // ran bank-to-bank, which made the creek look like transverse floorboards.
+    // Each visible mark below is instead a narrow, broken *longitudinal* flow
+    // and reflection, following the real north/south channel direction.
+    const bed=underBridge?'#243c40':'#36575d';
     g.atlasQuad([left,water,a],[left,water,b],[right,water,b],[right,water,a],[9.30,0,9.31,1]);
-    for(let z=a+.42,i=0;z<b-.28;z+=1.37,i++){
-      const x0=left+.22+(i%2)*.13,x1=right-.23-((i+1)%2)*.10,end=Math.min(b-.18,z+.61+(i%3)*.09);
-      face(g,[x0,water+.009,z],[x0,water+.009,end],[x1,water+.009,end],[x1,water+.009,z],i%3===0?'#446c71':'#3e6068');
-    }
+    const lanes=[.17,.39,.68,.87];
+    lanes.forEach((u,lane)=>{
+      let z=a+.17+(lane%2)*.26,segment=0;
+      while(z<b-.13){
+        const length=.92+((lane*7+segment*5)%4)*.46;
+        const end=Math.min(b-.12,z+length);
+        const wobble=((segment+lane)%3-1)*.028;
+        const x0=left+(right-left)*u+wobble;
+        const width=.045+((lane+segment)%3)*.022;
+        face(g,[x0-width,water+.010,z],[x0+width,water+.010,z+.035],
+          [x0+width*.72,water+.010,end],[x0-width*.72,water+.010,end-.035],
+          underBridge?(lane%2?'#2e4a4b':'#243d42'):(lane===1?'#6f8f91':bed));
+        z=end+.33+((lane+segment)%2)*.22;segment++;
+      }
+    });
   }
   function bridgeStructure(g){
     const mid=(bridgeSouth+bridgeNorth)/2,span=right-left;
@@ -11129,6 +11173,9 @@ const R7Creek=(()=>{
     g.box(-50,-.115,(bridgeSouth+bridgeNorth)/2,right-left+.15,.218,bridgeNorth-bridgeSouth,'#777c72');
     g.atlasQuad([left,-.005,bridgeSouth],[left,-.005,bridgeNorth],[right,-.005,bridgeNorth],[right,-.005,bridgeSouth],[9.60,0,9.61,1]);
     reaches.forEach(([a,b])=>waterSurface(g,a,b));
+    // The water continues below the crossing, but this unregistered middle
+    // surface never enters waterRects: the bridge deck remains walkable.
+    waterSurface(g,bridgeSouth+.18,bridgeNorth-.18,true);
     bridgeStructure(g);
   }
   function bank(g){
@@ -11144,12 +11191,18 @@ const R7Creek=(()=>{
           g.atlasQuad([grout,water-.12,z],[grout,water-.12,end],[grout,top,end],[grout,top,z],[4.505,.006,4.743,.49]);
           g.atlasQuad([grout,water-.12,end],[grout,water-.12,z],[grout,top,z],[grout,top,end],[4.743,.006,4.505,.49]);
           g.box(x+sign*.018,.025,(end+z)/2,.26,.10,end-z-.018,i%4===0?'#8b9085':'#a0a396');
-          const tide=(j)=>-.57+.039*Math.sin(j*1.31+x);
-          const w=x+sign*.032;
-          face(g,[w,water-.04,z],[w,water-.04,end],[w,tide(end),end],[w,tide(z),z],i%3===0?'#485b52':'#4c6055');
           // A dry cap, a pale middle course and the damp lower face are three
           // separate bands: enough scale for eye-height without fake moss.
           if(i%2===0)g.box(x-sign*.032,-.17,(z+end)/2,.055,.052,Math.max(.18,end-z-.11),'#8d9083');
+        }
+        // A high-water line is continuous along a reach, with only its edge
+        // wavering between courses.  It reads as damp masonry at eye height
+        // rather than a string of unrelated green tiles.
+        const w=x+sign*.034,sections=Math.max(5,Math.ceil((b-a)/.9));
+        for(let i=0;i<sections;i++){
+          const z0=a+(b-a)*i/sections,z1=a+(b-a)*(i+1)/sections;
+          const y0=-.54+.025*Math.sin((i+1)*1.71+x),y1=-.54+.025*Math.sin((i+2)*1.71+x);
+          face(g,[w,water-.035,z0],[w,water-.035,z1],[w,y1,z1],[w,y0,z0],i%4===0?'#415950':'#4a6258');
         }
         // Service crossings alongside homes use a low parapet. The stair at
         // the shrine is an intentional break for people bringing a bucket down.
@@ -11317,8 +11370,10 @@ const R7RiverBank=(()=>{
     face(g,[-51.42,-.67,-.48],[-51.42,-.67,2.04],[-51.42,-.60,2.04],[-51.42,-.60,-.48],palette.damp);
   }
 
+  const watersideShellIds=new Set(['r4_018','r4_087']);
   function isWestBankShell(b){
     if(!b||!Number.isFinite(b.x)||!Number.isFinite(b.z)||!Number.isFinite(b.w)||!Number.isFinite(b.d))return false;
+    if(!watersideShellIds.has(b.id))return false;
     const eastFace=b.x+b.w/2;
     const overlaps=b.z+b.d/2>-.4&&b.z-b.d/2<10.2;
     // The 1.35m tolerance selects existing shells just behind the west bank;
@@ -11339,25 +11394,33 @@ const R7RiverBank=(()=>{
       for(let i=0;i<count;i++){
         const cz=z0+span*(i+.5)/count,ww=Math.min(1.18,span/count-.18);
         const a=cz-ww/2,d=cz+ww/2;
-        // Shallow inset: a colored rental window remains an attached face,
-        // never turns a visible registered building into a duplicate block.
-        face(g,[x,y,a],[x,y,d],[x,y+h,d],[x,y+h,a],row?'#6e8180':'#82969a');
-        g.box(x+.012,y+h/2,a+.045,.052,h+.09,.07,palette.frame);
-        g.box(x+.012,y+h/2,d-.045,.052,h+.09,.07,palette.frame);
-        g.box(x+.012,y+h-.045,cz,.052,.075,ww+.10,palette.frame);
-        g.box(x+.012,y-.045,cz,.052,.075,ww+.10,palette.sill);
+        // Only these two registered waterside shells receive a rear opening.
+        // The dark recess, deep jambs and projecting sill give the otherwise
+        // flat generated facade a readable section without inventing a new
+        // riverside building or a ground-floor door.
+        const recess=x+.014,frame=x+.085;
+        face(g,[recess,y,a],[recess,y,d],[recess,y+h,d],[recess,y+h,a],row?'#385355':'#426268');
+        g.box(frame,y+h/2,a+.042,.15,h+.11,.075,palette.frame);
+        g.box(frame,y+h/2,d-.042,.15,h+.11,.075,palette.frame);
+        g.box(frame,y+h-.04,cz,.15,.080,ww+.11,palette.frame);
+        g.box(frame,y-.050,cz,.19,.085,ww+.16,palette.sill);
+        // Two panes sit behind the frame, not as a single wall-sized decal.
+        g.box(recess+.018,y+h*.51,cz,.024,h*.82,.046,palette.frame);
         // A differently placed curtain gives the upper rentals a human scale
         // without adding signs, characters, or another door at ground level.
         const curtain=(i+row+index)%2===0?palette.curtainA:palette.curtainB;
-        g.box(x+.024,y+h*.55,cz+(i%2?-.18:.18),.026,h*.74,ww*.31,curtain);
+        g.box(recess+.026,y+h*.55,cz+(i%2?-.18:.18),.026,h*.74,ww*.31,curtain);
       }
     }
     // Thin eave, rain pipe and a single exposed brick end distinguish this
     // from the broad blank rear wall while retaining the shell's real extent.
     g.box(x-.045,Math.min(b.h-.18,6.15),b.z, .24,.10,Math.max(1.15,Math.min(b.d-.22,5.8)),palette.roof);
-    const pipeZ=z0+.20+(index%2)*Math.min(1.15,span*.28);
-    g.box(x+.052,Math.min(b.h-1.15,3.25),pipeZ,.065,Math.max(2.0,Math.min(b.h-3.0,3.8)),.065,palette.pipe);
-    g.box(x+.052,.36,pipeZ,.16,.08,.16,palette.pipe);
+    const pipeZ=z0+.20+(index%2)*Math.min(1.15,span*.28),pipeY=Math.min(b.h-1.15,3.25);
+    g.box(x+.070,pipeY,pipeZ,.075,Math.max(2.0,Math.min(b.h-3.0,3.8)),.075,palette.pipe);
+    // A wall-side elbow ends above the drain line: no pipe crosses the public
+    // bank walk or suggests a floating outlet in the channel.
+    g.box(x+.145,.34,pipeZ,.22,.075,.075,palette.pipe);
+    g.box(x+.250,.22,pipeZ,.075,.26,.075,palette.pipe);
   }
 
   function draw(g,buildings=[],mark=()=>{}){
@@ -11366,12 +11429,6 @@ const R7RiverBank=(()=>{
     const shells=(Array.isArray(buildings)?buildings:[]).filter(isWestBankShell)
       .sort((a,b)=>a.z-b.z).slice(0,3);
     shells.forEach(rentalWindows.bind(null,g));
-    // A single non-walkable clothesline explains the rented rooms but keeps
-    // the canal open: it spans only the facade's own shallow service gap.
-    if(shells[1]){
-      const b=shells[1],x=b.x+b.w/2+.07,z=Math.min(9.7,b.z+b.d/2-.48);
-      g.box(x,5.58,z,.06,.06,1.20,palette.cable);
-    }
     if(typeof mark==='function')mark('river-bank');
   }
   return {draw,eyes};
